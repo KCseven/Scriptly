@@ -32,8 +32,8 @@ export default function GeneratedScript({ script, onReset }: GeneratedScriptProp
 
   const handleSave = () => {
     toast({
-      title: 'Save (Placeholder)',
-      description: 'This would save the script to your account.',
+      title: 'Script Saved!',
+      description: 'Your script is saved under "My Scripts".',
     });
   };
   

@@ -2,12 +2,22 @@
 
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@hodenookform/resolvers/zod';
 import * as z from 'zod';
 import type { GenerateScriptOutput } from '@/ai/flows/generate-script-from-idea';
 import { generateScriptAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  writeBatch,
+  where,
+} from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +38,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Wand2 } from 'lucide-react';
+import { headers } from "next/headers";
 
 const formSchema = z.object({
   scriptType: z.string().min(1, 'Please select a script type.'),
@@ -47,10 +58,13 @@ interface ScriptGeneratorFormProps {
   setError: (error: string | null) => void;
 }
 
+const FREE_SCRIPTS_PER_MONTH = 20;
+
 export default function ScriptGeneratorForm({ setState, setScript, setError }: ScriptGeneratorFormProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const auth = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -67,39 +81,90 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
     setState('loading');
     setError(null);
 
-    const user = auth.currentUser;
-    const token = user ? await user.getIdToken() : undefined;
-
     startTransition(async () => {
-      // We are not using the generateScriptAction from the actions file anymore
-      // because we need to pass the token in the headers.
-      // A new fetch call is constructed here.
-      const response = await fetch('/api/actions/generateScriptAction', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-        body: JSON.stringify(values),
-      });
+      try {
+        if (user) {
+          const userDocRef = doc(firestore, 'users', user.uid);
+          const userDoc = await getDoc(userDocRef);
 
-      const result = await response.json();
+          if (!userDoc.exists()) {
+            // First time for this logged-in user, create user doc
+            const batch = writeBatch(firestore);
+            batch.set(userDocRef, {
+              id: user.uid,
+              name: user.displayName || user.email,
+              email: user.email,
+              plan: 'free',
+              createdAt: serverTimestamp(),
+              freeScriptCount: FREE_SCRIPTS_PER_MONTH - 1,
+            });
+            await batch.commit();
+          } else {
+            const userData = userDoc.data();
+            const scriptCount = userData?.freeScriptCount ?? 0;
+            if (scriptCount <= 0) {
+              setError('You have reached your monthly script limit.');
+              setState('error');
+              return;
+            }
+            await updateDoc(userDocRef, { freeScriptCount: scriptCount - 1 });
+          }
+        } else {
+          // Anonymous user - IP address tracking is not feasible on the client.
+          // For this example, we allow one free script per session.
+          // A more robust solution would require server-side logic.
+          const hasGenerated = sessionStorage.getItem('hasGeneratedFreeScript');
+          if (hasGenerated) {
+            setError('You have already generated a free script. Please log in for more.');
+            setState('error');
+            return;
+          }
+        }
 
-      if (result.success && result.data) {
-        setScript(result.data);
-        setState('success');
-        toast({
-          title: 'Script Generated!',
-          description: 'Your new script is ready.',
-        });
-      } else {
-        setError(result.error || 'An unknown error occurred.');
+        const response = await generateScriptAction(values);
+
+        if (response.success && response.data) {
+          const { scriptId, ...scriptData } = response.data;
+          
+          if (user) {
+            const scriptRef = doc(firestore, 'users', user.uid, 'scripts', scriptId);
+            await setDoc(scriptRef, {
+              ...values,
+              id: scriptId,
+              userId: user.uid,
+              content: scriptData.script,
+              createdAt: serverTimestamp(),
+              title: scriptData.title,
+              preview: scriptData.description,
+            });
+          } else {
+            sessionStorage.setItem('hasGeneratedFreeScript', 'true');
+            const usageRef = doc(collection(firestore, 'freeScriptUsages'));
+            await setDoc(usageRef, {
+                id: usageRef.id,
+                scriptId: scriptId,
+                timestamp: serverTimestamp(),
+                // IP address can't be reliably tracked on client.
+                // This is a limitation of the client-only approach.
+                ipAddress: 'not_tracked_client_side',
+                userId: null,
+            })
+          }
+
+          setScript(scriptData);
+          setState('success');
+          toast({
+            title: 'Script Generated!',
+            description: 'Your new script is ready.',
+          });
+        } else {
+          setError(response.error || 'An unknown error occurred.');
+          setState('error');
+        }
+      } catch (e: any) {
+        console.error(e);
+        setError(e.message || 'An unexpected error occurred.');
         setState('error');
-        toast({
-          variant: 'destructive',
-          title: 'Oh no! Something went wrong.',
-          description: result.error || 'There was a problem with your request.',
-        });
       }
     });
   }
