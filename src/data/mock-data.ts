@@ -74,25 +74,25 @@ export const savedScripts = [
 ];
 
 export interface PricingPlan {
-    name: 'Free' | 'Pro' | 'Creator';
-    price: string;
-    period: string;
-    description: string;
-    features: string[];
-    isPopular?: boolean;
+  name: 'Free' | 'Pro' | 'Creator' | 'Studio' | 'Enterprise';
+  price: string;
+  period?: string;
+  description: string;
+  features: string[];
+  isPopular?: boolean;
 }
 
 export const pricingPlans: PricingPlan[] = [
     {
         name: 'Free',
-        price: '$0',
-        period: '',
+        price: '₹0 / $0',
         description: 'For hobbyists and beginners.',
         features: ['Basic tones (Funny, Emotional)', '15s–30s scripts only', 'Watermarked exports'],
+        isPopular: false,
     },
     {
         name: 'Pro',
-        price: '₹99 / $1.19',
+        price: '₹299 / $3.99',
         period: '/ month',
         description: 'Small creators, YouTubers',
         features: ['30 script generations/day', 'Access to all tones + durations (up to 2 min)', 'Save & Export to PDF', 'No watermark', 'Email support'],
@@ -100,9 +100,10 @@ export const pricingPlans: PricingPlan[] = [
     },
     {
         name: 'Creator',
-        price: '₹299 / $3.59',
+        price: '₹699 / $8.49',
         period: '/ month',
         description: 'For content creators and teams.',
-        features: ['Unlimited generations', 'Multi-language support (English, Hindi, Tamil, Telugu, etc.)', 'Commercial license', 'Cloud storage'],
+        features: ['Unlimited generations', 'Multi-language support', 'Commercial license', 'Cloud storage'],
+        isPopular: false,
     },
 ];
