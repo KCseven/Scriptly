@@ -22,20 +22,22 @@
         },
         "plan": {
           "type": "string",
-          "description": "The user's subscription plan (free, pro, creator, enterprise).",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
+          "description": "The user's subscription plan.",
+          "enum": ["free", "pro", "creator", "studio"]
         },
         "createdAt": {
           "type": "string",
           "description": "Timestamp indicating when the user account was created.",
           "format": "date-time"
         },
-        "freeScriptCount": {
-          "type": "number",
-          "description": "The number of free scripts the user has left to generate. Resets monthly."
+        "scriptsUsedThisMonth": {
+            "type": "number",
+            "description": "Counter for scripts used in the current billing cycle."
+        },
+        "lastReset": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp of the last usage counter reset."
         }
       },
       "required": [
@@ -43,7 +45,9 @@
         "name",
         "email",
         "plan",
-        "createdAt"
+        "createdAt",
+        "scriptsUsedThisMonth",
+        "lastReset"
       ]
     },
     "Script": {

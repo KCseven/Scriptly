@@ -16,6 +16,7 @@ import {
   writeBatch,
   serverTimestamp,
   setDoc,
+  Timestamp,
 } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,12 @@ interface ScriptGeneratorFormProps {
   setError: (error: string | null) => void;
 }
 
-const FREE_SCRIPTS_PER_MONTH = 20;
+const PLAN_LIMITS = {
+    free: { count: 40, duration: 2 }, // 40 scripts/month, max 2 mins
+    pro: { count: Infinity, duration: 5 }, // 20/day is effectively unlimited monthly
+    creator: { count: Infinity, duration: 5 },
+    studio: { count: Infinity, duration: 5 },
+};
 
 export default function ScriptGeneratorForm({ setState, setScript, setError }: ScriptGeneratorFormProps) {
   const [isPending, startTransition] = useTransition();
@@ -76,6 +82,17 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
       language: 'English',
     },
   });
+  
+  const getDurationInMinutes = (duration: string): number => {
+    const value = parseInt(duration);
+    if (duration.includes('min')) {
+        return value;
+    }
+    if (duration.includes('s')) {
+        return value / 60;
+    }
+    return 0;
+  }
 
   async function onSubmit(values: FormValues) {
     setState('loading');
@@ -91,32 +108,54 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
       try {
         if (user) {
           const userDocRef = doc(firestore, 'users', user.uid);
-          const userDoc = await getDoc(userDocRef);
+          let userDoc = await getDoc(userDocRef);
+          let userData;
 
           if (!userDoc.exists()) {
-            // First time for this logged-in user, create user doc
-            const batch = writeBatch(firestore);
-            batch.set(userDocRef, {
+             const newUser = {
               id: user.uid,
               name: user.displayName || user.email,
               email: user.email,
               plan: 'free',
               createdAt: serverTimestamp(),
-              freeScriptCount: FREE_SCRIPTS_PER_MONTH - 1,
-            });
-            await batch.commit();
+              scriptsUsedThisMonth: 0,
+              lastReset: new Timestamp(new Date().getTime() / 1000, 0),
+            };
+            await setDoc(userDocRef, newUser);
+            userData = newUser;
           } else {
-            const userData = userDoc.data();
-            const scriptCount = userData?.freeScriptCount ?? 0;
-            if (userData.plan === 'free' && scriptCount <= 0) {
-              setError('You have reached your monthly script limit. Please upgrade for more.');
-              setState('error');
-              return;
-            }
-            if (userData.plan === 'free') {
-                await updateDoc(userDocRef, { freeScriptCount: scriptCount - 1 });
+            userData = userDoc.data();
+            const lastReset = (userData?.lastReset as Timestamp)?.toDate();
+            const now = new Date();
+            if (!lastReset || lastReset.getMonth() !== now.getMonth() || lastReset.getFullYear() !== now.getFullYear()) {
+                 await updateDoc(userDocRef, {
+                    scriptsUsedThisMonth: 0,
+                    lastReset: new Timestamp(now.getTime() / 1000, 0)
+                });
+                userDoc = await getDoc(userDocRef);
+                userData = userDoc.data();
             }
           }
+
+          const plan = (userData?.plan as keyof typeof PLAN_LIMITS) || 'free';
+          const limit = PLAN_LIMITS[plan];
+          const scriptCount = userData?.scriptsUsedThisMonth ?? 0;
+          
+          if (scriptCount >= limit.count) {
+             setError(`You have reached your monthly limit of ${limit.count} scripts. Please upgrade your plan.`);
+             setState('error');
+             return;
+          }
+
+          const requestedDuration = getDurationInMinutes(values.duration);
+          if (requestedDuration > limit.duration) {
+            setError(`Your plan allows scripts up to ${limit.duration} minutes. Please select a shorter duration or upgrade.`);
+            setState('error');
+            return;
+          }
+
+          await updateDoc(userDocRef, { scriptsUsedThisMonth: scriptCount + 1 });
+
         } else {
           // Anonymous user
           const hasGenerated = sessionStorage.getItem('hasGeneratedFreeScript');
@@ -133,11 +172,10 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
           const scriptData = response.data;
           
           if (user) {
-            // We need a unique ID for the new script document.
             const scriptRef = doc(collection(firestore, 'users', user.uid, 'scripts'));
             await setDoc(scriptRef, {
               ...values,
-              id: scriptRef.id, // Use the auto-generated ID
+              id: scriptRef.id,
               userId: user.uid,
               content: scriptData.script,
               createdAt: serverTimestamp(),
@@ -146,14 +184,6 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
             });
           } else {
             sessionStorage.setItem('hasGeneratedFreeScript', 'true');
-            const usageRef = doc(collection(firestore, 'freeScriptUsages'));
-            await setDoc(usageRef, {
-                id: usageRef.id,
-                scriptId: 'anonymous_script', // No real script to link to
-                timestamp: serverTimestamp(),
-                ipAddress: 'not_tracked_client_side', // IP cannot be reliably tracked on client
-                userId: null,
-            });
           }
 
           setScript(scriptData);
