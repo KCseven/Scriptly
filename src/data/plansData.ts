@@ -1,3 +1,4 @@
+
 export interface PricingPlan {
   name: string;
   price: string;
@@ -17,16 +18,15 @@ export const pricingPlans: PricingPlan[] = [
       'Basic tones (Funny, Emotional)',
       'Limited templates',
       'Watermarked exports',
-      'Standard generation speed',
     ],
     cta: 'Start Free',
-    color: '#374151',
+    color: '#1E1E1E',
   },
   {
     name: 'Pro',
     price: '₹299 / $3.99',
     features: [
-      '20 scripts/day (unlimited monthly)',
+      '20 scripts/day',
       'All tones & templates unlocked',
       'No watermark',
       'Faster generation speed',
@@ -55,7 +55,7 @@ export const pricingPlans: PricingPlan[] = [
     features: [
       'Team workspace (up to 5 users)',
       'Priority support',
-      'Gemini Pro model for faster results',
+      'Gemini Pro model access',
       'Shared script library',
       'Analytics dashboard',
     ],
