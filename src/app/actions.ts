@@ -1,11 +1,11 @@
 'use server';
 
 import { z } from 'zod';
-import { generateScript, GenerateScriptInput, suggestScriptImprovements } from '@/ai/flows/generate-script-from-idea';
+import { generateScript, GenerateScriptInput } from '@/ai/flows/generate-script-from-idea';
 
 // Although suggestScriptImprovements is in a separate file, the user prompt implies one backend API file.
 // For simplicity of this structure, we'll keep the AI flow imports together.
-import { suggestScriptImprovements as suggestImprovementsFlow, SuggestScriptImprovementsInput } from '@/ai/flows/suggest-script-improvements';
+import { suggestScriptImprovements, SuggestScriptImprovementsInput } from '@/ai/flows/suggest-script-improvements';
 
 
 const generateScriptSchema = z.object({
@@ -51,7 +51,7 @@ const suggestImprovementsSchema = z.object({
 
 export async function suggestScriptImprovementsAction(
   input: { script: string }
-): Promise<ActionResponse<Awaited<ReturnType<typeof suggestImprovementsFlow>>>> {
+): Promise<ActionResponse<Awaited<ReturnType<typeof suggestScriptImprovements>>>> {
   const validation = suggestImprovementsSchema.safeParse(input);
 
   if (!validation.success) {
@@ -59,7 +59,7 @@ export async function suggestScriptImprovementsAction(
   }
   
   try {
-    const result = await suggestImprovementsFlow(validation.data);
+    const result = await suggestScriptImprovements(validation.data);
     return { success: true, data: result };
   } catch (e) {
     console.error(e);
