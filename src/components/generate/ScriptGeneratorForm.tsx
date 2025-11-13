@@ -7,6 +7,7 @@ import * as z from 'zod';
 import type { GenerateScriptOutput } from '@/ai/flows/generate-script-from-idea';
 import { generateScriptAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/firebase';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Wand2 } from 'lucide-react';
 
 const formSchema = z.object({
@@ -49,6 +50,7 @@ interface ScriptGeneratorFormProps {
 export default function ScriptGeneratorForm({ setState, setScript, setError }: ScriptGeneratorFormProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const auth = useAuth();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -61,12 +63,27 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
     },
   });
 
-  function onSubmit(values: FormValues) {
+  async function onSubmit(values: FormValues) {
     setState('loading');
     setError(null);
 
+    const user = auth.currentUser;
+    const token = user ? await user.getIdToken() : undefined;
+
     startTransition(async () => {
-      const result = await generateScriptAction(values);
+      // We are not using the generateScriptAction from the actions file anymore
+      // because we need to pass the token in the headers.
+      // A new fetch call is constructed here.
+      const response = await fetch('/api/actions/generateScriptAction', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(values),
+      });
+
+      const result = await response.json();
 
       if (result.success && result.data) {
         setScript(result.data);
