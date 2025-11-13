@@ -10,20 +10,12 @@ export default function PricingPage() {
           Whether you're just starting out or running a full-scale production, we have a plan for you.
         </p>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto items-start">
-        {/* Manually layout free and enterprise on first row, pro and creator on second */}
-        <div className="lg:col-span-1">
-            <PricingCard plan={pricingPlans[0]} />
-        </div>
-        <div className="lg:col-span-1">
-            <PricingCard plan={pricingPlans[3]} />
-        </div>
-        <div className="lg:col-span-1">
-            <PricingCard plan={pricingPlans[1]} />
-        </div>
-        <div className="lg:col-span-1">
-            <PricingCard plan={pricingPlans[2]} />
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
+        {pricingPlans.map(plan => (
+            <div key={plan.name} className="lg:col-span-1">
+                <PricingCard plan={plan} />
+            </div>
+        ))}
       </div>
     </div>
   );

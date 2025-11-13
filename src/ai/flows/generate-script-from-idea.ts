@@ -17,6 +17,7 @@ const GenerateScriptInputSchema = z.object({
   platform: z.string().describe('The platform for the script (e.g., YouTube, Instagram, TikTok, Ad).'),
   idea: z.string().describe('The main idea or keywords for the script.'),
   duration: z.string().describe('The desired duration of the script (e.g., 15s, 30s, 1 min).'),
+  language: z.string().describe('The language for the script (e.g., English, Hindi, Spanish).'),
 });
 export type GenerateScriptInput = z.infer<typeof GenerateScriptInputSchema>;
 
@@ -35,7 +36,7 @@ const generateScriptPrompt = ai.definePrompt({
   name: 'generateScriptPrompt',
   input: {schema: GenerateScriptInputSchema},
   output: {schema: GenerateScriptOutputSchema},
-  prompt: `You are a professional screenwriter. Write a {{tone}} {{scriptType}} script for {{platform}}. Duration: {{duration}}. Base it on this idea: '{{idea}}'. Output a cinematic format script with a title, short description, and the script itself.
+  prompt: `You are a professional screenwriter. Write a {{tone}} {{scriptType}} script for {{platform}} in {{language}}. Duration: {{duration}}. Base it on this idea: '{{idea}}'. Output a cinematic format script with a title, short description, and the script itself.
 
 Make sure that the title, description and script are clearly identified.
 `,

@@ -44,6 +44,7 @@ const formSchema = z.object({
   platform: z.string().min(1, 'Please select a platform.'),
   idea: z.string().min(10, 'Please provide a more detailed idea (at least 10 characters).').max(500),
   duration: z.string().min(1, 'Please select a duration.'),
+  language: z.string().min(1, 'Please select a language.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -72,6 +73,7 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
       platform: '',
       idea: '',
       duration: '30s',
+      language: 'English',
     },
   });
 
@@ -261,6 +263,34 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
                       <SelectItem value="15s">15s</SelectItem>
                       <SelectItem value="30s">30s</SelectItem>
                       <SelectItem value="1 min">1 min</SelectItem>
+                      <SelectItem value="2 min">2 min</SelectItem>
+                      <SelectItem value="5 min">5 min</SelectItem>
+                      <SelectItem value="10 min">10 min</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="language"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Language</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="e.g., English" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="English">English</SelectItem>
+                      <SelectItem value="Hindi">Hindi</SelectItem>
+                      <SelectItem value="Tamil">Tamil</SelectItem>
+                      <SelectItem value="Telugu">Telugu</SelectItem>
+                      <SelectItem value="Spanish">Spanish</SelectItem>
+                      <SelectItem value="French">French</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -14,6 +14,7 @@ const generateScriptSchema = z.object({
   platform: z.string(),
   idea: z.string(),
   duration: z.string(),
+  language: z.string(),
 });
 
 type ActionResponse<T> = {

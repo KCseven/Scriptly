@@ -74,7 +74,7 @@ export const savedScripts = [
 ];
 
 export interface PricingPlan {
-    name: 'Free' | 'Pro' | 'Creator' | 'Enterprise';
+    name: 'Free' | 'Pro' | 'Creator';
     price: string;
     period: string;
     description: string;
@@ -86,30 +86,23 @@ export const pricingPlans: PricingPlan[] = [
     {
         name: 'Free',
         price: '$0',
-        period: '/ month',
+        period: '',
         description: 'For hobbyists and beginners.',
-        features: ['5 script generations per day', 'Basic script templates', 'Community support'],
+        features: ['Basic tones (Funny, Emotional)', '15s–30s scripts only', 'Watermarked exports'],
     },
     {
         name: 'Pro',
-        price: '$15',
+        price: '₹99 / $1.19',
         period: '/ month',
-        description: 'For professionals and frequent users.',
-        features: ['Unlimited script generations', 'All script templates', 'Priority email support', 'Save unlimited scripts'],
+        description: 'Small creators, YouTubers',
+        features: ['30 script generations/day', 'Access to all tones + durations (up to 2 min)', 'Save & Export to PDF', 'No watermark', 'Email support'],
         isPopular: true,
     },
     {
         name: 'Creator',
-        price: '$45',
+        price: '₹299 / $3.59',
         period: '/ month',
         description: 'For content creators and teams.',
-        features: ['Everything in Pro', 'Team collaboration (3 seats)', 'AI script improvement suggestions', 'Advanced analytics'],
-    },
-    {
-        name: 'Enterprise',
-        price: 'Contact Us',
-        period: '',
-        description: 'For large organizations and studios.',
-        features: ['Custom number of seats', 'Dedicated account manager', 'API access', 'On-premise deployment option'],
+        features: ['Unlimited generations', 'Multi-language support (English, Hindi, Tamil, Telugu, etc.)', 'Commercial license', 'Cloud storage'],
     },
 ];
