@@ -36,14 +36,14 @@ export default function LoginPage() {
     const auth = useAuth();
     const { toast } = useToast();
 
-    const handleAuthAction = async () => {
+    const handleAuthAction = () => {
         if (!auth) return;
         try {
             if (isSignUp) {
-                await initiateEmailSignUp(auth, email, password);
+                initiateEmailSignUp(auth, email, password);
                 toast({ title: "Account created!", description: "You've been signed in." });
             } else {
-                await initiateEmailSignIn(auth, email, password);
+                initiateEmailSignIn(auth, email, password);
                 toast({ title: "Signed In!", description: "Welcome back." });
             }
             router.push('/');

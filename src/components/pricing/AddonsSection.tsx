@@ -59,7 +59,7 @@ const AddonCard = ({ addon, isActive, onToggle, index, isDisabled }: AddonCardPr
 
 
 export default function AddonsSection() {
-  const { firestore, user } = useFirebase();
+  const { firestore, user }.useFirebase();
   const [activeAddons, setActiveAddons] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
 
