@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the ScriptlyAI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "plan": {
+          "type": "string",
+          "description": "The user's subscription plan (free, pro, creator, enterprise).",
+          "format": "enum",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "freeScriptCount": {
+          "type": "number",
+          "description": "The number of free scripts the user has left to generate. Resets monthly."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "plan",
+        "createdAt"
+      ]
+    },
+    "Script": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Script",
+      "type": "object",
+      "description": "Represents a generated script within the ScriptlyAI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the script.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Script)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of script (e.g., Ad Copy, YouTube Intro)."
+        },
+        "tone": {
+          "type": "string",
+          "description": "The tone of the script (e.g., Funny, Emotional)."
+        },
+        "platform": {
+          "type": "string",
+          "description": "The platform the script is intended for (e.g., YouTube, Instagram)."
+        },
+        "duration": {
+          "type": "string",
+          "description": "The duration of the script."
+        },
+        "idea": {
+          "type": "string",
+          "description": "The idea or keywords used to generate the script."
+        },
+        "content": {
+          "type": "string",
+          "description": "The actual content of the generated script."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the script was generated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "tone",
+        "platform",
+        "duration",
+        "idea",
+        "content",
+        "createdAt"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Represents a payment transaction within the ScriptlyAI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the payment transaction.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Payment)"
+        },
+        "plan": {
+          "type": "string",
+          "description": "The subscription plan purchased (pro, creator, enterprise)."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the payment (e.g., pending, completed, failed)."
+        },
+        "paymentId": {
+          "type": "string",
+          "description": "The payment identifier from the payment gateway (e.g., Instamojo)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the payment transaction occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "plan",
+        "status",
+        "paymentId",
+        "createdAt"
+      ]
+    },
+    "FreeScriptUsage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FreeScriptUsage",
+      "type": "object",
+      "description": "Represents a single usage of a free script generation, for tracking purposes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the free script usage record.",
+          "format": "uuid"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N FreeScriptUsage).  Null if not logged in."
+        },
+        "scriptId": {
+          "type": "string",
+          "description": "Reference to Script. (Relationship: Script 1:1 FreeScriptUsage)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the free script was generated.",
+          "format": "date-time"
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "IP Address to limit free script generations."
+        }
+      },
+      "required": [
+        "id",
+        "scriptId",
+        "timestamp",
+        "ipAddress"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/scripts/{scriptId}",
+        "definition": {
+          "entityName": "Script",
+          "schema": {
+            "$ref": "#/backend/entities/Script"
+          },
+          "description": "Stores scripts generated by a specific user. Path-based ownership enables straightforward security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "scriptId",
+              "description": "The unique identifier for the script."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Stores payment transactions for a user. Path-based ownership ensures that only the user or an admin can access payment information.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "paymentId",
+              "description": "The unique identifier for the payment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/freeScriptUsages/{freeScriptUsageId}",
+        "definition": {
+          "entityName": "FreeScriptUsage",
+          "schema": {
+            "$ref": "#/backend/entities/FreeScriptUsage"
+          },
+          "description": "Stores free script usages. Allows limiting free script generations by IP address.",
+          "params": [
+            {
+              "name": "freeScriptUsageId",
+              "description": "The unique identifier for the free script usage record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure prioritizes authorization independence and QAPs. User data is stored under `/users/{userId}`, providing path-based ownership. Scripts are stored within user documents under `/users/{userId}/scripts/{scriptId}` to maintain the 1:N user to script relationship and enforce clear ownership, which enables very simple, secure rules. Payments also follow this ownership model under `/users/{userId}/payments/{paymentId}`. Anonymous Script usage, which does not require a user to be logged in, is tracked to limit the amount of scripts generated by a single IP address. This helps manage the cost associated with using the GenAI tool. In order to authorize script generation for anonymous users we have to allow anyone to `create` a `FreeScriptUsage` document under the collection `/freeScriptUsages/{freeScriptUsageId}`. This approach will also allow us to look up the IP Address that created this document without running into an index explosion. The structure is designed to facilitate simple security rules based on path and user ID, without relying on complex `get()` calls. This structure provides a clear and scalable design for the ScriptlyAI application."
+  }
+}
