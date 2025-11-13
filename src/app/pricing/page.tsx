@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2 } from 'lucide-react';
-import { pricingPlans, PricingPlan } from '@/data/plansData';
+import { pricingPlans, Plan } from '@/data/plansData';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useFirebase } from '@/firebase';
@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const PricingCard = ({ plan, index }: { plan: PricingPlan; index: number }) => {
+const PricingCard = ({ plan, index }: { plan: Plan; index: number }) => {
   const isPopular = plan.name === 'Pro';
 
   return (
@@ -34,7 +34,7 @@ const PricingCard = ({ plan, index }: { plan: PricingPlan; index: number }) => {
         )}
         style={{ '--glow-color': plan.color } as React.CSSProperties}
       />
-      <div className="relative w-full h-full bg-[#0F0F0F] rounded-[15px] p-6 flex flex-col">
+      <div className="relative w-full h-full bg-card rounded-[15px] p-6 flex flex-col">
         {isPopular && (
           <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2">
             <div
@@ -119,7 +119,7 @@ const UserPlanInfo = () => {
 
     if (isLoading) {
         return (
-             <Card className="bg-[#0F0F0F]/50 border-white/10">
+             <Card className="bg-card/50 border-white/10">
                 <CardContent className="p-6 text-center">
                     <Skeleton className="h-6 w-1/2 mx-auto mb-4" />
                     <Skeleton className="h-4 w-3/4 mx-auto" />
@@ -128,11 +128,13 @@ const UserPlanInfo = () => {
         )
     }
     
+    const currentPlan = pricingPlans.find(p => p.name.toLowerCase() === userData?.plan.toLowerCase());
+
     return (
-        <Card className="bg-[#0F0F0F]/50 border-white/10">
+        <Card className="bg-card/50 border-white/10">
             <CardContent className="p-6 text-center">
                 <p className="text-xl font-bold text-white">
-                    Current Plan: <span className="capitalize" style={{ color: pricingPlans.find(p => p.name.toLowerCase() === userData?.plan)?.color || '#FFFFFF' }}>{userData?.plan}</span>
+                    Current Plan: <span className="capitalize" style={{ color: currentPlan?.color || '#FFFFFF' }}>{userData?.plan}</span>
                 </p>
                 <p className="mt-2 text-gray-300">
                     Scripts used this month: {userData?.scriptsUsedThisMonth}

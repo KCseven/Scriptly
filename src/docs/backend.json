@@ -38,7 +38,16 @@
         "lastReset": {
             "type": "string",
             "format": "date-time",
-            "description": "Timestamp of the last usage counter reset."
+            "description": "Timestamp of the last monthly usage counter reset."
+        },
+        "scriptsUsedToday": {
+            "type": "number",
+            "description": "Counter for scripts used in the current day."
+        },
+        "lastScriptTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp of the last script generation for daily reset."
         },
         "addons": {
             "type": "object",
@@ -70,7 +79,9 @@
         "plan",
         "createdAt",
         "scriptsUsedThisMonth",
-        "lastReset"
+        "lastReset",
+        "scriptsUsedToday",
+        "lastScriptTimestamp"
       ]
     },
     "Script": {

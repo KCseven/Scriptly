@@ -1,14 +1,17 @@
 
-export interface PricingPlan {
+export interface Plan {
   name: string;
   price: string;
   features: string[];
   cta: string;
   color: string;
   isPopular?: boolean;
+  limit: number;
+  limitScope: 'monthly' | 'daily' | 'none';
+  maxDuration: number; // in minutes
 }
 
-export const pricingPlans: PricingPlan[] = [
+export const pricingPlans: Plan[] = [
   {
     name: 'Free',
     price: '₹0 / $0',
@@ -20,7 +23,10 @@ export const pricingPlans: PricingPlan[] = [
       'Watermarked exports',
     ],
     cta: 'Start Free',
-    color: '#1E1E1E',
+    color: '#A0A0A0', // A more distinct gray
+    limit: 40,
+    limitScope: 'monthly',
+    maxDuration: 2,
   },
   {
     name: 'Pro',
@@ -35,6 +41,9 @@ export const pricingPlans: PricingPlan[] = [
     cta: 'Choose Pro',
     color: '#5B21B6',
     isPopular: true,
+    limit: 20,
+    limitScope: 'daily',
+    maxDuration: 5, // Pro can have up to 5 min
   },
   {
     name: 'Creator',
@@ -48,6 +57,9 @@ export const pricingPlans: PricingPlan[] = [
     ],
     cta: 'Choose Creator',
     color: '#8B5CF6',
+    limit: Infinity,
+    limitScope: 'none',
+    maxDuration: 5,
   },
   {
     name: 'Studio',
@@ -61,5 +73,8 @@ export const pricingPlans: PricingPlan[] = [
     ],
     cta: 'Choose Studio',
     color: '#C084FC',
+    limit: Infinity,
+    limitScope: 'none',
+    maxDuration: 10, // Studio has the longest duration
   },
 ];

@@ -13,11 +13,11 @@ import {
   doc,
   getDoc,
   updateDoc,
-  writeBatch,
   serverTimestamp,
   setDoc,
   Timestamp,
 } from 'firebase/firestore';
+import { pricingPlans, Plan } from '@/data/plansData';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -57,13 +57,6 @@ interface ScriptGeneratorFormProps {
   setScript: (script: GenerateScriptOutput | null) => void;
   setError: (error: string | null) => void;
 }
-
-const PLAN_LIMITS = {
-    free: { count: 40, duration: 2 }, // 40 scripts/month, max 2 mins
-    pro: { count: Infinity, duration: 5 }, // 20/day is effectively unlimited monthly
-    creator: { count: Infinity, duration: 5 },
-    studio: { count: Infinity, duration: 5 },
-};
 
 export default function ScriptGeneratorForm({ setState, setScript, setError }: ScriptGeneratorFormProps) {
   const [isPending, startTransition] = useTransition();
@@ -120,41 +113,72 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
               createdAt: serverTimestamp(),
               scriptsUsedThisMonth: 0,
               lastReset: new Timestamp(new Date().getTime() / 1000, 0),
+              scriptsUsedToday: 0,
+              lastScriptTimestamp: new Timestamp(new Date().getTime() / 1000, 0),
+              addons: {
+                voiceNarration: false,
+                multiLanguage: false,
+                customTemplate: false,
+                adOptimization: false
+              }
             };
             await setDoc(userDocRef, newUser);
             userData = newUser;
           } else {
             userData = userDoc.data();
-            const lastReset = (userData?.lastReset as Timestamp)?.toDate();
             const now = new Date();
+            const lastReset = (userData?.lastReset as Timestamp)?.toDate();
             if (!lastReset || lastReset.getMonth() !== now.getMonth() || lastReset.getFullYear() !== now.getFullYear()) {
                  await updateDoc(userDocRef, {
                     scriptsUsedThisMonth: 0,
                     lastReset: new Timestamp(now.getTime() / 1000, 0)
                 });
-                userDoc = await getDoc(userDocRef);
-                userData = userDoc.data();
             }
+
+            const lastScriptDate = (userData?.lastScriptTimestamp as Timestamp)?.toDate();
+             if (!lastScriptDate || lastScriptDate.getDate() !== now.getDate() || lastScriptDate.getMonth() !== now.getMonth() || lastScriptDate.getFullYear() !== now.getFullYear()) {
+                await updateDoc(userDocRef, {
+                    scriptsUsedToday: 0,
+                });
+            }
+
+            userDoc = await getDoc(userDocRef);
+            userData = userDoc.data();
           }
 
-          const plan = (userData?.plan as keyof typeof PLAN_LIMITS) || 'free';
-          const limit = PLAN_LIMITS[plan];
-          const scriptCount = userData?.scriptsUsedThisMonth ?? 0;
+          const planName = (userData?.plan as string) || 'free';
+          const currentPlan = pricingPlans.find(p => p.name.toLowerCase() === planName.toLowerCase()) as Plan | undefined;
+
+          if (!currentPlan) {
+            setError(`Invalid plan: ${planName}.`);
+            setState('error');
+            return;
+          }
           
-          if (scriptCount >= limit.count) {
-             setError(`You have reached your monthly limit of ${limit.count} scripts. Please upgrade your plan.`);
+          if (currentPlan.limitScope === 'monthly' && (userData?.scriptsUsedThisMonth ?? 0) >= currentPlan.limit) {
+             setError(`You have reached your monthly limit of ${currentPlan.limit} scripts. Please upgrade your plan.`);
              setState('error');
              return;
           }
 
-          const requestedDuration = getDurationInMinutes(values.duration);
-          if (requestedDuration > limit.duration) {
-            setError(`Your plan allows scripts up to ${limit.duration} minutes. Please select a shorter duration or upgrade.`);
+          if (currentPlan.limitScope === 'daily' && (userData?.scriptsUsedToday ?? 0) >= currentPlan.limit) {
+            setError(`You have reached your daily limit of ${currentPlan.limit} scripts. Please try again tomorrow or upgrade your plan.`);
             setState('error');
             return;
           }
 
-          await updateDoc(userDocRef, { scriptsUsedThisMonth: scriptCount + 1 });
+          const requestedDuration = getDurationInMinutes(values.duration);
+          if (requestedDuration > currentPlan.maxDuration) {
+            setError(`Your plan allows scripts up to ${currentPlan.maxDuration} minutes. Please select a shorter duration or upgrade.`);
+            setState('error');
+            return;
+          }
+
+          await updateDoc(userDocRef, { 
+            scriptsUsedThisMonth: (userData?.scriptsUsedThisMonth ?? 0) + 1,
+            scriptsUsedToday: (userData?.scriptsUsedToday ?? 0) + 1,
+            lastScriptTimestamp: serverTimestamp(),
+          });
 
         } else {
           // Anonymous user
