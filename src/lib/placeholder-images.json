@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "demo-ad-copy",
+      "description": "A sleek product shot for an ad.",
+      "imageUrl": "https://images.unsplash.com/photo-1711779321912-db25ef8e4dcb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cHJvZHVjdCUyMGFkdmVydGlzZW1lbnR8ZW58MHx8fHwxNzYyOTQ1OTc0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "product advertisement"
+    },
+    {
+      "id": "demo-youtube-intro",
+      "description": "A dynamic shot for a YouTube intro.",
+      "imageUrl": "https://images.unsplash.com/photo-1633410465502-6eaa81fdf5eb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHx2bG9nZ2VyJTIwc2V0dXB8ZW58MHx8fHwxNzYzMDMyNjcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "vlogger setup"
+    },
+    {
+      "id": "demo-short-film",
+      "description": "A cinematic scene from a short film.",
+      "imageUrl": "https://images.unsplash.com/photo-1690159292946-53757a3957b6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjaW5lbWF0aWMlMjBzY2VuZXxlbnwwfHx8fDE3NjMwMzI2NzF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cinematic scene"
+    }
+  ]
 }
