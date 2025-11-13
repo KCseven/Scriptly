@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hodenookform/resolvers/zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import type { GenerateScriptOutput } from '@/ai/flows/generate-script-from-idea';
 import { generateScriptAction } from '@/app/actions';
@@ -12,11 +12,10 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
-  query,
-  serverTimestamp,
+  updateDoc,
   writeBatch,
-  where,
+  serverTimestamp,
+  setDoc,
 } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
@@ -38,7 +37,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Wand2 } from 'lucide-react';
-import { headers } from "next/headers";
 
 const formSchema = z.object({
   scriptType: z.string().min(1, 'Please select a script type.'),
@@ -82,6 +80,12 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
     setError(null);
 
     startTransition(async () => {
+      if (!firestore) {
+        setError('Database service is not available. Please try again later.');
+        setState('error');
+        return;
+      }
+      
       try {
         if (user) {
           const userDocRef = doc(firestore, 'users', user.uid);
@@ -102,17 +106,17 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
           } else {
             const userData = userDoc.data();
             const scriptCount = userData?.freeScriptCount ?? 0;
-            if (scriptCount <= 0) {
-              setError('You have reached your monthly script limit.');
+            if (userData.plan === 'free' && scriptCount <= 0) {
+              setError('You have reached your monthly script limit. Please upgrade for more.');
               setState('error');
               return;
             }
-            await updateDoc(userDocRef, { freeScriptCount: scriptCount - 1 });
+            if (userData.plan === 'free') {
+                await updateDoc(userDocRef, { freeScriptCount: scriptCount - 1 });
+            }
           }
         } else {
-          // Anonymous user - IP address tracking is not feasible on the client.
-          // For this example, we allow one free script per session.
-          // A more robust solution would require server-side logic.
+          // Anonymous user
           const hasGenerated = sessionStorage.getItem('hasGeneratedFreeScript');
           if (hasGenerated) {
             setError('You have already generated a free script. Please log in for more.');
@@ -144,11 +148,9 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
                 id: usageRef.id,
                 scriptId: scriptId,
                 timestamp: serverTimestamp(),
-                // IP address can't be reliably tracked on client.
-                // This is a limitation of the client-only approach.
-                ipAddress: 'not_tracked_client_side',
+                ipAddress: 'not_tracked_client_side', // IP cannot be reliably tracked on client
                 userId: null,
-            })
+            });
           }
 
           setScript(scriptData);
