@@ -1,12 +1,8 @@
 'use server';
 
 import { z } from 'zod';
-import { generateScript, GenerateScriptInput } from '@/ai/flows/generate-script-from-idea';
-import { suggestScriptImprovements } from '@/ai/flows/suggest-script-improvements';
-import { headers } from 'next/headers';
-import {addDoc, collection, doc, getDoc, getDocs, query, updateDoc, where, writeBatch} from "firebase/firestore";
-import {firestore} from "@/firebase/server";
-import {auth} from "firebase-admin";
+import { generateScript, GenerateScriptInput, GenerateScriptOutput } from '@/ai/flows/generate-script-from-idea';
+import { suggestScriptImprovements, SuggestScriptImprovementsInput, SuggestScriptImprovementsOutput } from '@/ai/flows/suggest-script-improvements';
 
 const generateScriptSchema = z.object({
   scriptType: z.string(),
@@ -25,7 +21,7 @@ type ActionResponse<T> = {
 
 export async function generateScriptAction(
   input: GenerateScriptInput
-): Promise<ActionResponse<Awaited<ReturnType<typeof generateScript>> & { scriptId: string }>> {
+): Promise<ActionResponse<GenerateScriptOutput>> {
   const validation = generateScriptSchema.safeParse(input);
   if (!validation.success) {
     return { success: false, error: 'Invalid input.' };
@@ -33,9 +29,7 @@ export async function generateScriptAction(
 
   try {
     const result = await generateScript(validation.data);
-    const scriptId = doc(collection(firestore, 'dummy')).id;
-
-    return { success: true, data: { ...result, scriptId } };
+    return { success: true, data: result };
   } catch (e) {
     console.error(e);
     return { success: false, error: 'Failed to generate script. Please try again.' };
@@ -52,8 +46,8 @@ const suggestImprovementsSchema = z.object({
 });
 
 export async function suggestScriptImprovementsAction(
-  input: { script: string }
-): Promise<ActionResponse<Awaited<ReturnType<typeof suggestScriptImprovements>>>> {
+  input: SuggestScriptImprovementsInput
+): Promise<ActionResponse<SuggestScriptImprovementsOutput>> {
   const validation = suggestImprovementsSchema.safeParse(input);
 
   if (!validation.success) {

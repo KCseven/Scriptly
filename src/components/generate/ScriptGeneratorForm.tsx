@@ -130,13 +130,14 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
         const response = await generateScriptAction(values);
 
         if (response.success && response.data) {
-          const { scriptId, ...scriptData } = response.data;
+          const scriptData = response.data;
           
           if (user) {
-            const scriptRef = doc(firestore, 'users', user.uid, 'scripts', scriptId);
+            // We need a unique ID for the new script document.
+            const scriptRef = doc(collection(firestore, 'users', user.uid, 'scripts'));
             await setDoc(scriptRef, {
               ...values,
-              id: scriptId,
+              id: scriptRef.id, // Use the auto-generated ID
               userId: user.uid,
               content: scriptData.script,
               createdAt: serverTimestamp(),
@@ -148,7 +149,7 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
             const usageRef = doc(collection(firestore, 'freeScriptUsages'));
             await setDoc(usageRef, {
                 id: usageRef.id,
-                scriptId: scriptId,
+                scriptId: 'anonymous_script', // No real script to link to
                 timestamp: serverTimestamp(),
                 ipAddress: 'not_tracked_client_side', // IP cannot be reliably tracked on client
                 userId: null,
@@ -194,6 +195,7 @@ export default function ScriptGeneratorForm({ setState, setScript, setError }: S
                       <SelectItem value="Ad Copy">Ad Copy</SelectItem>
                       <SelectItem value="YouTube Intro">YouTube Intro</SelectItem>
                       <SelectItem value="Short Film">Short Film</SelectItem>
+
                       <SelectItem value="Reel">Reel</SelectItem>
                     </SelectContent>
                   </Select>
